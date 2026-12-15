@@ -44,9 +44,9 @@ export const coreStack = ['Java 21', 'Spring Boot', 'Quarkus', 'Kafka', 'Apache 
 
 export const nav = [
   { href: u('/#systems'), label: 'Systems' },
+  { href: u('/#timeline'), label: 'Timeline' },
+  { href: u('/#stack'), label: 'Stack' },
+  { href: u('/#about'), label: 'About' },
   { href: u('/decisions/'), label: 'Decisions' },
-  { href: u('/experience/'), label: 'Timeline' },
-  { href: u('/skills/'), label: 'Stack' },
-  { href: u('/about/'), label: 'About' },
   { href: u('/#contact'), label: 'Contact' },
 ];

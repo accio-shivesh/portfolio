@@ -1,42 +1,10 @@
 ---
-import Base from '../layouts/Base.astro';
-import PageHead from '../components/PageHead.astro';
-import { site } from '../content/site';
-const practices = [
-  { h: 'Growing engineers', p: "I've mentored 8 engineers across 3 pods; 3 have been promoted to senior. I interview regularly, help with campus hiring, and onboard new joiners." },
-  { h: 'Reviews and sign-off', p: 'I run architecture reviews and HLD/LLD sign-off, and act as technical owner for search across the ML, Client, Data and Content/Catalog teams.' },
-  { h: 'Contracts between teams', p: 'I write the API contracts between those teams and set shared standards, such as a cross-team definition of done for analytics events.' },
-  { h: 'AI in the development cycle', p: 'I brought AI coding agents into our development cycle, with spec-first development and human review gates as team standards. Feature cycle time dropped by 30%.' },
-];
+// Moved onto Home (About section). This stub keeps old links working.
+import { u } from '../lib/url';
+const to = u('/#about');
 ---
-<Base title="About and contact" description="About Shivesh Gupta, Principal Software Engineer at Airtel Digital, and how to get in touch.">
-  <section class="wrap py-14">
-    <PageHead label="About" title="Backend engineer, <em>AI-first</em>." />
-    <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div class="prose-cs max-w-2xl text-lg">
-        <p>I'm a Principal Software Engineer at Airtel Digital in Gurugram, with 11+ years in backend and distributed systems. The platforms I own, across Wynk Music and Airtel Xstream Play, serve 67M+ monthly active users.</p>
-        <p>I started at Airtel owning Wynk Music's core backend services, then led its migration to Kubernetes and GCP. In 2025 I led the Music & Catalog, Discovery and Search pods at the same time. Today I own an LLM-powered search backend and Niffler, the tool executor behind it.</p>
-        <p>I work AI-first in two senses: building LLM-powered services that run in production, and running engineering with AI coding agents (Claude Code, GitHub Copilot, Cursor) behind spec-first development and human review gates.</p>
-        <p>Before Airtel I built serverless data platforms on AWS at ZS Associates, worked on audit and analytics products at PRGX, and started my career at Infosys.</p>
-      </div>
-      <dl class="frame self-start px-4">
-        <div class="border-b border-line py-3"><dt class="label">Email</dt><dd><a class="link" href={`mailto:${site.email}`}>{site.email}</a></dd></div>
-        <div class="border-b border-line py-3"><dt class="label">LinkedIn</dt><dd><a class="link" href={site.linkedin} rel="me noopener">linkedin.com/in/shivesh-gupta</a></dd></div>
-        <div class="border-b border-line py-3"><dt class="label">GitHub</dt><dd><a class="link" href={site.github} rel="me noopener">github.com/accio-shivesh</a></dd></div>
-        <div class="border-b border-line py-3"><dt class="label">Résumé</dt><dd><a class="link" href={site.resume}>PDF ↓</a></dd></div>
-      </dl>
-    </div>
-
-    <h2 class="display mt-16 text-[2rem] leading-tight">How I lead</h2>
-    <div class="rule-top mt-6 grid sm:grid-cols-2">
-      {practices.map((x) => (
-        <div class="border-b border-line py-5 sm:odd:border-r sm:odd:pr-6 sm:even:pl-6">
-          <h3 class="display text-xl">{x.h}</h3>
-          <p class="mt-2 text-[0.95rem] text-ink-2">{x.p}</p>
-        </div>
-      ))}
-    </div>
-
-    <p class="mt-12 max-w-2xl text-ink-2" id="open-to">I'm always happy to talk about hard backend and distributed-systems problems, whatever the domain.</p>
-  </section>
-</Base>
+<!doctype html>
+<html lang="en-IN"><head><meta charset="utf-8" /><title>About · Shivesh Gupta</title>
+<meta name="robots" content="noindex" /><link rel="canonical" href={new URL(to, Astro.site)} />
+<meta http-equiv="refresh" content={`0; url=${to}`} /></head>
+<body><p>Moved to <a href={to}>About</a>.</p></body></html>

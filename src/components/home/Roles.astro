@@ -1,0 +1,49 @@
+---
+// Full role detail, folded under the revision table on Home. Each role opens on demand.
+import { roles, education, certifications } from '../../content/experience';
+---
+<div class="mt-8 border-t border-line-strong">
+  {roles.map((r, idx) => (
+    <details class="group border-b border-line" open={idx === 0}>
+      <summary class="flex cursor-pointer list-none flex-wrap items-baseline gap-x-4 gap-y-1 py-4 [&::-webkit-details-marker]:hidden">
+        <span class="font-mono text-accent transition-transform group-open:rotate-90" aria-hidden="true">›</span>
+        <span class="display text-xl">{r.company}</span>
+        <span class="text-ink-2">{r.title}</span>
+        <span class="ml-auto font-mono text-xs text-muted">{r.period} · {r.location}</span>
+      </summary>
+      <div class="pb-6 pl-6">
+        {r.note && <p class="text-sm text-muted">{r.note}</p>}
+        {r.summary && <p class="mt-1 text-lg text-ink">{r.summary}</p>}
+        {r.phases && (
+          <ol class="mt-5 border-l border-line">
+            {r.phases.map((p, i) => (
+              <li class="relative pb-7 pl-6 last:pb-0">
+                <span class:list={['absolute -left-[5px] top-2 h-2.5 w-2.5 rotate-45', i === 0 ? 'bg-accent' : 'border border-line-strong bg-paper']} aria-hidden="true"></span>
+                <h3 class="flex flex-wrap items-baseline gap-x-3"><span class="display text-lg">{p.scope}</span><span class="font-mono text-xs text-accent">{p.period}</span></h3>
+                <ul class="mt-2 space-y-2">
+                  {p.bullets.map((b) => <li class="border-b border-line pb-2 text-[0.95rem] text-ink-2 last:border-b-0">{b}</li>)}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        )}
+        {r.bullets && (
+          <ul class="mt-2 space-y-2">
+            {r.bullets.map((b) => <li class="border-b border-line pb-2 text-[0.95rem] text-ink-2 last:border-b-0">{b}</li>)}
+          </ul>
+        )}
+      </div>
+    </details>
+  ))}
+</div>
+<div class="mt-8 grid gap-6 sm:grid-cols-2">
+  <div>
+    <p class="label">Education</p>
+    <p class="mt-2 text-ink">{education.degree}</p>
+    <p class="text-sm text-ink-2">{education.school} · {education.period}</p>
+  </div>
+  <div>
+    <p class="label">Certifications</p>
+    <ul class="mt-2 space-y-1 text-sm text-ink-2">{certifications.map((c) => <li>{c}</li>)}</ul>
+  </div>
+</div>

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-15 — v1.5.0
+- One long Home page: Timeline (revision table plus each role, opening on demand), Stack and About now live on Home as sections. Nav links jump to them.
+- /experience/, /skills/ and /about/ now redirect to those sections (noindex, out of the sitemap), so old links still work.
+
 ## 2026-12-15 — v1.4.3
 - résumé.pdf contact line: its.shiveshgupta@gmail.com and accio-shivesh.github.io/portfolio, all three links clickable.
 - Confidentiality note at the end of every case study; content rules added to README.

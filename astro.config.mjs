@@ -11,7 +11,7 @@ export default defineConfig({
   base: '/portfolio',
   output: 'static',
   trailingSlash: 'ignore',
-  integrations: [mdx(), sitemap()],
+  integrations: [mdx(), sitemap({ filter: (page) => !/\/(experience|skills|about)\/$/.test(page) })],
   vite: {
     plugins: [tailwindcss()],
     build: { chunkSizeWarningLimit: 3000 },
