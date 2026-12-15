@@ -1,0 +1,11 @@
+---
+interface Props { items: { label: string; value: string }[] }
+---
+<dl class="not-prose grid border-t border-line sm:grid-cols-2">
+  {Astro.props.items.map((i) => (
+    <div class="border-b border-line py-3 sm:odd:border-r sm:odd:pr-5 sm:even:pl-5">
+      <dt class="label">{i.label}</dt>
+      <dd class="mt-1 text-[0.95rem] text-ink">{i.value}</dd>
+    </div>
+  ))}
+</dl>

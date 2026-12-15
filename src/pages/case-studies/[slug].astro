@@ -1,0 +1,91 @@
+---
+import { u } from '../../lib/url';
+import Base from '../../layouts/Base.astro';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { caseSections } from '../../content/case-sections';
+
+export async function getStaticPaths() {
+  const studies = (await getCollection('caseStudies', (e) => !e.data.draft)).sort((a, b) => a.data.order - b.data.order);
+  return studies.map((entry, i) => ({
+    params: { slug: entry.id },
+    props: { entry, index: i, total: studies.length, next: studies[(i + 1) % studies.length] },
+  }));
+}
+interface Props {
+  entry: CollectionEntry<'caseStudies'>;
+  index: number;
+  total: number;
+  next: CollectionEntry<'caseStudies'>;
+}
+const { entry, index, total, next } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+const pad = (n: number) => String(n).padStart(2, '0');
+const toc = d.sections ? caseSections.filter((s) => d.sections!.includes(s.id)) : caseSections;
+---
+<Base title={d.title} description={d.summary} type="article">
+  <section class="wrap pt-10 pb-10 sm:pt-14" aria-labelledby="case-title">
+    <a data-print="hide" class="font-mono text-xs text-muted hover:text-accent" href={u("/#systems")}><span aria-hidden="true">←</span> All drawings</a>
+    <p class="mt-5 font-mono text-xs tracking-[0.14em] text-accent">SHEET {d.sheet} · {d.theme.toUpperCase()}</p>
+    <h1 id="case-title" class="display mt-4 max-w-4xl text-[2.25rem] leading-[1.05] sm:text-[3.25rem] lg:text-[3.75rem]" set:html={d.claim} />
+    <p class="mt-6 max-w-3xl text-lg leading-relaxed text-ink-2 sm:text-xl">{d.lede}</p>
+    <dl class="frame mt-10 grid sm:grid-cols-2 lg:grid-cols-4">
+      {d.results.map((r) => (
+        <div class="border-b border-r border-line px-5 py-5 lg:border-b-0">
+          <dt class="sr-only">{r.label}</dt>
+          <dd class="font-mono text-[1.9rem] font-medium leading-none tracking-tight text-accent"><span class="sr-only">{r.value}</span><span aria-hidden="true" data-readout>{r.value}</span></dd>
+          <dd class="mt-2 text-ink">{r.label}</dd>
+          {r.scope && <dd class="mt-1 font-mono text-xs text-muted">{r.scope}</dd>}
+        </div>
+      ))}
+    </dl>
+  </section>
+
+  <div class="wrap grid gap-10 pb-20 lg:grid-cols-[200px_minmax(0,1fr)]">
+    <nav aria-label="On this page" class="hidden lg:block">
+      <div class="sticky top-24">
+        <p class="mb-3 font-mono text-[0.7rem] tracking-[0.14em] text-muted">CONTENTS</p>
+        <ol class="toc border-l border-line text-sm">
+          {toc.map((s, i) => (
+            <li><a href={`#${s.id}`} class="-ml-px flex gap-3 border-l-2 border-transparent py-1.5 pl-3 text-ink-2 hover:text-ink"><span class="font-mono text-xs text-muted">{pad(i + 1)}</span>{s.title}</a></li>
+          ))}
+        </ol>
+      </div>
+    </nav>
+    <article class="min-w-0 max-w-[52rem]">
+      <Content />
+      <p class="mt-14 border-t border-line pt-4 font-mono text-xs leading-relaxed text-muted">NOTE · Drawings are simplified and generalised, not the production topology. No hostnames, internal IDs, index or table names, or code are published.</p>
+    </article>
+  </div>
+
+  <section aria-label="Next drawing" data-print="hide" class="dark border-t border-line-strong bg-band text-on-band">
+    <a href={u(`/case-studies/${next.id}/`)} class="wrap group flex flex-col gap-6 py-12 sm:flex-row sm:items-center sm:justify-between">
+      <span>
+        <span class="block font-mono text-xs tracking-[0.14em] text-accent">NEXT · SHEET {next.data.sheet}</span>
+        <span class="display mt-2 block text-2xl sm:text-3xl">{next.data.title}</span>
+        <span class="mt-2 block max-w-2xl text-on-band-2">{next.data.summary}</span>
+      </span>
+      <span class="shrink-0 self-start border border-accent px-4 py-2 font-mono text-sm text-accent group-hover:bg-accent group-hover:text-band sm:self-auto">Open sheet {next.data.sheet} →</span>
+    </a>
+  </section>
+</Base>
+
+<script>
+  // Highlight the current section in the table of contents.
+  const links = new Map<string, HTMLAnchorElement>();
+  document.querySelectorAll<HTMLAnchorElement>('.toc a').forEach((a) => links.set(a.hash.slice(1), a));
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        links.forEach((a) => a.classList.remove('!border-accent', '!text-accent'));
+        links.get(e.target.id)?.classList.add('!border-accent', '!text-accent');
+      }
+    },
+    { rootMargin: '-30% 0px -60% 0px' },
+  );
+  links.forEach((_, id) => {
+    const el = document.getElementById(id);
+    if (el) io.observe(el);
+  });
+</script>

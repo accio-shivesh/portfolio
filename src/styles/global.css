@@ -1,0 +1,429 @@
+/* "Blueprint" design system: an engineering drawing. Navy sheet with a fine grid,
+   white linework, amber for what I designed and for key numbers, coral only for
+   failure and fallback paths. Light mode is a "whiteprint" of the same drawing.
+   Fonts (Space Grotesk, JetBrains Mono) are self-hosted via Fontsource (SIL OFL). */
+@import '@fontsource-variable/space-grotesk/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Tokens ---------- */
+/* Whiteprint (light) */
+:root {
+  --bg: #f2f6fb;
+  --surface: #ffffff;
+  --surface-2: #e6eef7;
+  --ink: #0d2742;
+  --ink-2: #2b4a6c;
+  --muted: #557190;
+  --line: #c6d6e7;
+  --line-strong: #8fabc9;
+  --accent: #9a5800;
+  --accent-ink: #7a4500;
+  --accent-tint: #fbefd9;
+  --warn: #c2410c;
+  --warn-ink: #9a330a;
+  --warn-tint: #fde8de;
+  --band: #0d2742;
+  --on-band: #e8f1fb;
+  --on-band-2: #a9c3de;
+  --band-line: #2f5a84;
+  --grid: #e2ebf5;
+}
+/* Blueprint (dark, the default) */
+.dark {
+  --bg: #0d2742;
+  --surface: #0f2d4c;
+  --surface-2: #143758;
+  --ink: #e8f1fb;
+  --ink-2: #bdd1e6;
+  --muted: #8fadcc;
+  --line: #2b5379;
+  --line-strong: #4b7cab;
+  --accent: #ffc857;
+  --accent-ink: #ffdb8f;
+  --accent-tint: #26394a;
+  --warn: #ff8a65;
+  --warn-ink: #ffb59c;
+  --warn-tint: #33304a;
+  --band: #081b30;
+  --on-band: #e8f1fb;
+  --on-band-2: #8fadcc;
+  --band-line: #2b5379;
+  --grid: #11304f;
+}
+
+@theme inline {
+  --color-paper: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-tint: var(--accent-tint);
+  --color-warn: var(--warn);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-tint: var(--warn-tint);
+  --color-band: var(--band);
+  --color-on-band: var(--on-band);
+  --color-on-band-2: var(--on-band-2);
+  --color-band-line: var(--band-line);
+  --font-sans: 'Space Grotesk Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ---------- Base ---------- */
+html {
+  color-scheme: light;
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+}
+html.dark {
+  color-scheme: dark;
+}
+body {
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  letter-spacing: -0.025em;
+}
+p {
+  text-wrap: pretty;
+}
+::selection {
+  background: var(--accent-tint);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* ---------- Reusable pieces ---------- */
+@utility wrap {
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  padding-inline: 20px;
+  @media (width >= 48rem) {
+    padding-inline: 40px;
+  }
+}
+@utility label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+/* Display headings */
+@utility display {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+@utility chip {
+  display: inline-block;
+  border: 1px solid var(--line);
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+@utility rule-top {
+  border-top: 1px solid var(--line-strong);
+}
+@utility link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  &:hover {
+    color: var(--accent-ink);
+  }
+}
+
+/* Emphasis inside display headings */
+.display em,
+h1 em,
+h2 em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+/* ---------- Long-form prose inside case sections ---------- */
+.prose-cs > * + * {
+  margin-top: 1rem;
+}
+.prose-cs p,
+.prose-cs li {
+  color: var(--ink-2);
+}
+.prose-cs ul {
+  list-style: none;
+  padding: 0;
+}
+.prose-cs ul > li {
+  position: relative;
+  padding-left: 1.25rem;
+}
+.prose-cs ul > li + li {
+  margin-top: 0.5rem;
+}
+.prose-cs ul > li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.7em;
+  width: 8px;
+  height: 1px;
+  background: var(--accent);
+}
+.prose-cs strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.prose-cs a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Architecture diagrams (see components/Diagram.astro) ---------- */
+.dg text {
+  font-family: var(--font-sans);
+}
+.dg .dg-grid {
+  stroke: var(--grid);
+}
+.dg .n-box {
+  fill: var(--bg);
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+.dg .n-label {
+  fill: var(--ink);
+  font-weight: 500;
+  font-size: 13px;
+}
+.dg .n-sub {
+  fill: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+.dg .k-core .n-box {
+  fill: var(--accent-tint);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.dg .k-core .n-label {
+  fill: var(--accent);
+}
+.dg .k-core .n-sub {
+  fill: var(--ink-2);
+}
+.dg .k-store .n-box {
+  fill: var(--surface-2);
+  stroke-dasharray: 1 0;
+}
+.dg .k-ext .n-box {
+  stroke-dasharray: 2 3;
+}
+.dg .k-fail .n-box {
+  fill: var(--warn-tint);
+  stroke: var(--warn);
+  stroke-dasharray: 5 3;
+}
+.dg .k-fail .n-label,
+.dg .k-fail .n-sub {
+  fill: var(--warn-ink);
+}
+.dg .e {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.3;
+}
+.dg .e-fail {
+  stroke: var(--warn);
+  stroke-dasharray: 6 4;
+}
+.dg .e-label {
+  fill: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+.dg .e-label.fail,
+.dg .note.fail {
+  fill: var(--warn);
+}
+.dg .head {
+  fill: var(--ink);
+}
+.dg .head-fail {
+  fill: var(--warn);
+}
+.dg .zone {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-dasharray: 3 3;
+}
+.dg .zone-label,
+.dg .note {
+  fill: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+}
+.dg .step circle {
+  fill: var(--accent);
+}
+.dg .n-label,
+.dg text {
+  font-family: var(--font-mono);
+}
+.dg .step.fail circle {
+  fill: var(--warn);
+}
+.dg .step text {
+  fill: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+.dg .node,
+.walk li {
+  transition: opacity 0.15s ease;
+}
+.dg.is-focus .node:not(.is-hot) {
+  opacity: 0.35;
+}
+.dg .node.is-hot .n-box {
+  stroke-width: 2.4;
+  stroke: var(--accent);
+}
+.walk li.is-hot {
+  background: var(--accent-tint);
+}
+/* Plotting motion (see components/Motion.astro). Only under html.motion, so
+   no-JS and reduced-motion visitors always get the finished drawing. */
+.dg .plot-head {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  opacity: 0;
+  pointer-events: none;
+}
+.motion [data-plot]:not(.is-on) .plot-el {
+  opacity: 0;
+}
+.motion [data-plot]:not(.is-done) .e:not(.e-fail) {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.motion [data-plot].is-on:not(.is-done) .plot-el {
+  transition: opacity 0.3s ease var(--d, 0ms);
+}
+.motion [data-plot].is-on:not(.is-done) .e:not(.e-fail) {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.45s ease-out var(--d, 0ms);
+}
+.motion [data-plot].is-on:not(.is-done) .plot-head {
+  animation: plotter 1.3s linear forwards;
+}
+@keyframes plotter {
+  0% { opacity: 0.9; transform: translateX(0); }
+  92% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateX(var(--w)); }
+}
+
+/* Drawing frame: corner ticks on figures and panels */
+.frame {
+  position: relative;
+  border: 1px solid var(--line-strong);
+}
+.frame::before,
+.frame::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-color: var(--accent);
+  border-style: solid;
+}
+.frame::before {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+}
+.frame::after {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 2px 2px 0;
+}
+.walk li.fail.is-hot {
+  background: var(--warn-tint);
+}
+
+/* ---------- Print ---------- */
+/* Prints as a clean whiteprint: white paper, no grid, no chrome, full-width diagrams,
+   and external link targets written out so a printed page still says where to look. */
+@media print {
+  :root,
+  .dark {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f1f4f8;
+    --ink: #0d2742;
+    --ink-2: #1f3a5a;
+    --muted: #4a6482;
+    --line: #c6d6e7;
+    --line-strong: #8fabc9;
+    --accent: #8a4f00;
+    --accent-ink: #6e3f00;
+    --accent-tint: #fbefd9;
+    --warn: #b43c0a;
+    --warn-ink: #8f2f08;
+    --warn-tint: #fde8de;
+    --band: #ffffff;
+    --on-band: #0d2742;
+    --on-band-2: #1f3a5a;
+    --band-line: #8fabc9;
+    --grid: transparent;
+  }
+  html { color-scheme: light; }
+  body { background: #fff; font-size: 10.5pt; }
+  @page { margin: 16mm 14mm; }
+  header.sticky, footer, [data-print='hide'], a[href^='#main'] { display: none !important; }
+  .dg-wide { display: block !important; }
+  .dg-tall { display: none !important; }
+  figure, .frame, .walk li, table, tr, dl > div { break-inside: avoid; }
+  h1, h2, h3 { break-after: avoid; }
+  section { padding-top: 0.5rem !important; padding-bottom: 0.5rem !important; }
+  main a[href^='http']:not([href*='accio-shivesh.github.io'])::after {
+    content: ' (' attr(href) ')';
+    font-family: var(--font-mono);
+    font-size: 0.75em;
+    color: var(--muted);
+    word-break: break-all;
+  }
+  .dg.is-focus .node { opacity: 1 !important; }
+  .walk li.is-hot { background: none; }
+}

@@ -1,0 +1,108 @@
+---
+title: Wynk core to GCP and Media CDN
+claim: Move a music platform's core to GCP <em>one service at a time</em>, and switch its CDN without a client release.
+summary: I led the migration of Wynk Music's core backend from AWS to GCP and its playback to GCP Media CDN. 30% better performance, 40% better P95 and 25% lower infra cost.
+lede: Between 2023 and 2024 I led Wynk Music's core backend from EC2 onto EKS, then to GCP, and moved playback to GCP Media CDN. Production traffic moved service by service, and the CDN switch shipped without asking a single client to update.
+sheet: A-02
+order: 2
+period: 2023–2024
+product: Wynk Music
+theme: Platform migration
+tags: [GCP, GKE, Kubernetes, Redis Cluster, Media CDN, Spring Boot 3]
+stat: { value: '40%', label: 'better P95' }
+results:
+  - { value: '40%', label: 'better P95 latency', scope: 'Core Java/Spring Boot services' }
+  - { value: '30%', label: 'performance gain', scope: '2024 GCP migration' }
+  - { value: '25%', label: 'lower infra cost', scope: '2024 GCP migration' }
+  - { value: '0', label: 'client releases needed', scope: 'GCP Media CDN switch' }
+decisions: [gcp-platform-choices, media-cdn-rollout]
+---
+import Section from '../../components/Section.astro';
+import Diagram from '../../components/Diagram.astro';
+import Walk from '../../components/Walk.astro';
+import Spec from '../../components/Spec.astro';
+import Decisions from '../../components/Decisions.astro';
+import FailGrid from '../../components/FailGrid.astro';
+import Statement from '../../components/Statement.astro';
+import { gcpMigration } from '../diagrams/gcp-migration';
+
+<Section id="context">
+
+Wynk Music's core backend (content, user content, recommendations, layout and streaming) ran on AWS. In 2023 I led the move of the major production services and all of staging onto EKS, and switched instances to cheaper AMD types. In 2024 I led the migration of the whole core backend to GCP, and the move of playback to GCP Media CDN.
+
+The platforms I work on serve 67M+ monthly active users and 100M+ daily streams.
+
+</Section>
+
+<Section id="constraints">
+
+- **Production traffic:** every service was live, so each one needed its own cutover plan.
+- **Coupled services:** some services were tightly coupled; they were decoupled as part of the move.
+- **Shared code:** the shared parent library was still on Spring 1.x and needed upgrading to 3.x across adapter and user-facing services.
+- **Clients in the field:** the CDN change had to work for app versions already installed.
+
+</Section>
+
+<Section id="role">
+
+<Spec items={[
+  { label: 'Role', value: 'Led the EKS move, the GCP migration and the Media CDN switch' },
+  { label: 'Team', value: 'Wynk Music core pod, Airtel Digital' },
+  { label: 'Serves', value: 'Wynk Music' },
+  { label: 'Stack', value: 'GKE · Kubernetes · Redis Cluster · GCS · Secret Manager · Spring Boot 3' },
+]} />
+
+- Ran service discovery and categorisation, chose the database and cache migration approach, and wrote the per-service cutover plan for production traffic.
+- Upgraded the shared parent library from Spring 1.x to 3.x.
+- For Media CDN: analysed every client's playback architecture, ran POCs of dual-token auth, signed URLs and signed cookies, and worked with Google support.
+
+</Section>
+
+<Section id="architecture" aside="Numbered steps match the drawing">
+
+<Diagram
+  data={gcpMigration}
+  caption="Wynk core, before and after"
+  alt="Before, on AWS: Wynk core services on EC2 and then EKS, Redis shards, and the previous CDN. After, on GCP: core services on GKE, consolidated and decoupled, moved by a per-service cutover (steps 1 and 2). Redis shards became a Redis Cluster (step 3). Secrets moved to Secret Manager and Kubernetes Secrets (step 4), and logs are shipped to GCS (step 5). Clients now play from GCP Media CDN, released as an experiment with a rollback path to the previous CDN (step 6, dashed) and no new client release."
+/>
+
+<Walk title="Migration steps" steps={[
+  { text: 'Discovered and <b>categorised every service</b>, then planned the cutover per service.' },
+  { text: 'Moved production traffic <b>service by service</b> onto Kubernetes on GCP, consolidating some services and decoupling tightly coupled ones.' },
+  { text: 'Replaced Redis shards with a <b>Redis Cluster</b>.' },
+  { text: 'Moved secrets into <b>Secret Manager</b> and Kubernetes Secrets.' },
+  { text: 'Shipped <b>logs to GCS</b>.' },
+  { text: 'Released <b>Media CDN</b> as an experiment, with a <b>rollback path</b> to the previous CDN and no client release.', fail: true },
+]} />
+
+</Section>
+
+<Section id="decisions">
+
+<Decisions ids={['gcp-platform-choices', 'media-cdn-rollout']} />
+
+</Section>
+
+<Section id="failure">
+
+<FailGrid items={[
+  { when: 'Media CDN misbehaves', then: 'It shipped as an experiment with a rollback path to the previous CDN.' },
+  { when: 'A big-bang cutover is too risky', then: 'Traffic moved one service at a time, following a per-service cutover plan.' },
+  { when: 'Users are on old app versions', then: 'The CDN switch needed no client release.' },
+]} />
+
+</Section>
+
+<Section id="outcomes">
+
+<Statement html="<b>30% better performance</b>, <b>40% better P95</b> and <b>25% lower infra cost</b> across core Java/Spring Boot services, and a CDN switch that needed <b>no client release</b>." />
+
+Along the way: the recommendation service migration cut p99 from ~14 s to ~0.5 s, then to ~0.25 s, and saved ~$2K/month. Cost work in the Wynk core pod saved ~$22.8K/month by October 2023.
+
+</Section>
+
+<Section id="lessons">
+
+- **Write the design down as you go.** Complex systems like this lacked ADRs and design docs.
+
+</Section>

@@ -1,0 +1,22 @@
+---
+// A numbered case-study section. Ids are fixed so the page's table of contents can link to them.
+import { caseSections } from '../content/case-sections';
+interface Props {
+  id: (typeof caseSections)[number]['id'];
+  aside?: string;
+  n?: number; // override the number when a case study uses only some sections
+}
+const { id, aside } = Astro.props;
+const i = caseSections.findIndex((s) => s.id === id);
+const n = String(Astro.props.n ?? i + 1).padStart(2, '0');
+---
+<section id={id} aria-labelledby={`${id}-h`} class="mt-16 border-t border-line-strong pt-5 first:mt-0">
+  <header class="mb-6 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+    <span class="font-mono text-xs text-accent">§{n}</span>
+    <h2 id={`${id}-h`} class="display text-[1.6rem] leading-tight sm:text-[1.9rem]">{caseSections[i].title}</h2>
+    {aside && <span class="label ml-auto hidden sm:inline">{aside}</span>}
+  </header>
+  <div class="prose-cs">
+    <slot />
+  </div>
+</section>

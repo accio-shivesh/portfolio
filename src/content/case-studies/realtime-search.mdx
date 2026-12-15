@@ -1,0 +1,109 @@
+---
+title: Stateful stream processing on Flink
+claim: Live CTR for search ranking, on a Flink job that <em>no longer runs out of memory</em>.
+summary: A Flink and Kafka pipeline that turns search events into sessions and live CTR for ranking. I stabilised it, fixing checkpoint OOMs and cutting orphaned state from ~1.7 GB to ~20 MB.
+lede: The real-time search pipeline turns search activity on Xstream into live ranking signals. In 2026 its checkpoints were failing and its state had grown to ~1.7 GB. I led the stabilisation.
+sheet: A-03
+order: 3
+period: 2025–2026
+product: Airtel Xstream Play, IPTV, DTH
+theme: Streaming and state
+tags: [Apache Flink, Kafka, RocksDB, Ranking]
+stat: { value: '~1.7 GB → ~20 MB', label: 'orphaned RocksDB state' }
+results:
+  - { value: '~1.7 GB → ~20 MB', label: 'orphaned RocksDB state', scope: 'Savepoint cutover' }
+  - { value: 'Fixed', label: 'checkpoint OOMs', scope: 'Flink job' }
+  - { value: '3', label: 'ranking surfaces fed', scope: 'Top Results, grid ranking, CTR experiments' }
+decisions: [flink-savepoint-cutover]
+---
+import Section from '../../components/Section.astro';
+import Diagram from '../../components/Diagram.astro';
+import Walk from '../../components/Walk.astro';
+import Spec from '../../components/Spec.astro';
+import Decisions from '../../components/Decisions.astro';
+import FailGrid from '../../components/FailGrid.astro';
+import Statement from '../../components/Statement.astro';
+import { realtimeSearch } from '../diagrams/realtime-search';
+
+<Section id="context">
+
+The real-time search pipeline (internally Query Persona 2.0, or CRSS) consumes search events from Kafka, groups them into search sessions in Apache Flink, and computes live CTR. Its output drives Top Results, grid ranking and CTR-based ranking experiments.
+
+The wider charter covered real-time CTR, query completion, intent understanding, auto-complete and dynamic layout ordering across IPTV, DTH and OTT.
+
+By 2026 the pipeline had four problems: checkpoints were failing with out-of-memory errors, orphaned RocksDB state had grown to ~1.7 GB, the definition of a search session needed refining, and classic and AI search events arrived mixed together.
+
+</Section>
+
+<Section id="constraints">
+
+- **Stateful:** sessions and live CTR are kept in RocksDB state and checkpointed by Flink, so any fix had to deal with that state.
+- **Live consumers:** Top Results, grid ranking and CTR experiments read the pipeline's output.
+- **Two kinds of search:** after AI Search launched in August 2026, its events had to be kept apart from classic search events.
+
+</Section>
+
+<Section id="role">
+
+<Spec items={[
+  { label: 'Role', value: 'Designed the real-time pipelines; led the 2026 stabilisation' },
+  { label: 'Team', value: 'Search pod, Airtel Digital' },
+  { label: 'Serves', value: 'Search ranking across IPTV, DTH and OTT' },
+  { label: 'Stack', value: 'Apache Flink · Kafka · RocksDB' },
+]} />
+
+- Designed the real-time pipelines on Flink and Kafka for query personas, rail reranking and personalised recommendations.
+- Led the 2026 stabilisation: the checkpoint OOM fix, the savepoint cutover, the new session definition and the split of classic and AI search events.
+- Led incident response for Kafka processing and Flink failures in 2025.
+
+</Section>
+
+<Section id="architecture" aside="Numbered steps match the drawing">
+
+<Diagram
+  data={realtimeSearch}
+  caption="Real-time search pipeline"
+  alt="Xstream apps send search events (step 1) to Kafka, with classic and AI search events on separate streams (step 2). A Flink job reads both, builds search sessions and computes live CTR (step 3). It keeps its state in RocksDB (step 4), which is checkpointed and can be saved and restored through savepoints (step 5). The output feeds Top Results, grid ranking and CTR-based ranking experiments (step 6)."
+/>
+
+<Walk title="Event flow" steps={[
+  { text: 'The apps emit <b>search events</b>.' },
+  { text: '<b>Classic and AI search</b> events are kept on separate streams.' },
+  { text: 'The <b>Flink job</b> groups events into search sessions and computes live CTR.' },
+  { text: 'Session and CTR state lives in <b>RocksDB</b>.' },
+  { text: 'Flink <b>checkpoints</b> that state. A <b>savepoint</b> cutover removed the orphaned part of it.' },
+  { text: 'The output feeds <b>Top Results, grid ranking</b> and CTR-based ranking experiments.' },
+]} />
+
+</Section>
+
+<Section id="decisions">
+
+<Decisions ids={['flink-savepoint-cutover']} />
+
+</Section>
+
+<Section id="failure">
+
+<FailGrid items={[
+  { when: 'Checkpoints run out of memory', then: 'Fixed with a savepoint cutover that removed the orphaned state.' },
+  { when: 'Orphaned state keeps growing', then: 'It had reached ~1.7 GB of RocksDB state; the cutover brought it to ~20 MB.' },
+  { when: 'Classic and AI events mix', then: 'The two event types are now separated.' },
+]} />
+
+I also led incident response for Kafka processing and Flink failures during 2025.
+
+</Section>
+
+<Section id="outcomes">
+
+<Statement html="Checkpoint OOMs <b>fixed</b>, orphaned state cut from <b>~1.7 GB to ~20 MB</b>, and the pipeline now powers Top Results, grid ranking and CTR experiments." />
+
+</Section>
+
+<Section id="lessons">
+
+- **Write the design down.** Complex systems like this one lacked ADRs and design docs.
+- **Go deeper on infra-level alerting.** It is an area I have been deliberately building fluency in.
+
+</Section>

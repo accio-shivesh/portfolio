@@ -1,0 +1,18 @@
+---
+import { u } from '../lib/url';
+// Case studies as a sheet of drawings (A = search, B = platform and personalisation, C = before Airtel).
+import type { CollectionEntry } from 'astro:content';
+interface Props { studies: CollectionEntry<'caseStudies'>[] }
+---
+<ol class="frame grid sm:grid-cols-2 lg:grid-cols-3">
+  {Astro.props.studies.map((s) => (
+    <li class="border-b border-r border-line">
+      <a href={u(`/case-studies/${s.id}/`)} class="group flex h-full flex-col p-5 hover:bg-surface-2">
+        <span class="flex justify-between font-mono text-xs"><span class="text-accent">SHEET {s.data.sheet}</span><span class="text-muted">{s.data.period}</span></span>
+        <span class="display mt-3 text-xl leading-snug group-hover:text-accent">{s.data.title}</span>
+        <span class="mt-2 block text-sm text-ink-2">{s.data.summary}</span>
+        <span class="mt-auto pt-4 font-mono text-xs text-accent">{s.data.stat.value} <span class="text-muted">{s.data.stat.label}</span></span>
+      </a>
+    </li>
+  ))}
+</ol>

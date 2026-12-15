@@ -1,0 +1,104 @@
+---
+title: Cutting latency and overhead on a hot path
+claim: Take <em>~200 ms</em> off every search, and <em>~51K shards</em> off the cluster.
+summary: Two fixes on the Xstream search path. The Query Analyser that every search passes through went from ~250 ms to ~50 ms, and the persona Elasticsearch cluster went from ~52.6K shards to ~1.4K.
+lede: Every search on Xstream passes through the Query Analyser API, and the persona Elasticsearch cluster behind search had grown to ~52.6K shards for ~11 GB of data. I re-architected the first and cleaned up the second, then stopped it from growing back.
+sheet: A-04
+order: 4
+period: '2026'
+product: Airtel Xstream Play, DTH
+theme: Latency and capacity
+tags: [Elasticsearch, Latency, Capacity, Operations]
+stat: { value: '~5x', label: 'faster Query Analyser' }
+results:
+  - { value: '~5x', label: 'faster Query Analyser', scope: '~250 ms → ~50 ms, on every search' }
+  - { value: '~97%', label: 'fewer shards', scope: '~52.6K → ~1.4K' }
+  - { value: '~2,190', label: 'stale daily indexes removed', scope: 'Xstream and DTH, three years' }
+decisions: [es-shard-prevention]
+---
+import Section from '../../components/Section.astro';
+import Diagram from '../../components/Diagram.astro';
+import Walk from '../../components/Walk.astro';
+import Spec from '../../components/Spec.astro';
+import Decisions from '../../components/Decisions.astro';
+import FailGrid from '../../components/FailGrid.astro';
+import Statement from '../../components/Statement.astro';
+import { shards } from '../diagrams/search-latency';
+
+<Section id="context">
+
+Two separate problems sat on the Xstream search path.
+
+**The query path.** Every search request passes through the Query Analyser API before retrieval. It took ~250 ms.
+
+**The cluster.** The Elasticsearch cluster that holds persona consumption data had ~52.6K shards, for only ~11 GB of data. Every shard costs heap and adds to cluster state, whatever its size.
+
+</Section>
+
+<Section id="constraints">
+
+- The Query Analyser is on the path of every search request.
+- Consumers kept creating new daily and backdated indexes, so a cleanup alone would not stay clean.
+
+</Section>
+
+<Section id="role">
+
+<Spec items={[
+  { label: 'Role', value: 'Re-architected the Query Analyser; designed and rolled out the shard fix' },
+  { label: 'Team', value: 'Search pod, Airtel Digital' },
+  { label: 'Serves', value: 'Search on Xstream and DTH' },
+  { label: 'Stack', value: 'Elasticsearch' },
+]} />
+
+- Re-architected the Query Analyser API.
+- Ran the cleanup of stale indexes, added the deletion policy, and designed and rolled out the fix that stops consumers creating backdated indexes.
+
+</Section>
+
+<Section id="architecture" aside="Numbered steps match the drawing">
+
+Consumers created one index per day, each with 12 primary shards and 1 replica, so 24 shards per day for about 5 MB of data. That ran for three years across Xstream and DTH, and some consumers also wrote to backdated indexes. ~2,190 indexes × 24 shards ≈ 52.6K shards, for ~11 GB of primary data.
+
+<Diagram
+  data={shards}
+  caption="Persona cluster, before and after"
+  alt="Before: consumers write to one index per day, each with 12 primary shards and 1 replica, including backdated days (step 1 and 2). Nothing deletes them, so three years of ~5 MB indexes pile up to about 52.6 thousand shards (step 3, failure path). After: a deletion policy removes indexes past retention (step 4), and consumers no longer create backdated indexes (step 5). The cluster holds about 1.4 thousand shards."
+/>
+
+<Walk title="What changed" steps={[
+  { text: '<b>Consumers</b> created a new index every day, and some also wrote to <b>backdated</b> indexes.', fail: true },
+  { text: 'Each daily index had <b>12 primaries and 1 replica</b>: 24 shards for ~5 MB.', fail: true },
+  { text: 'With no deletion, three years of them added up to <b>~2,190 indexes and ~52.6K shards</b>.', fail: true },
+  { text: 'Phase 1 removed the stale indexes and added a <b>deletion policy</b>.' },
+  { text: 'Phase 2 changed the <b>consumers</b> so they stop creating backdated indexes.' },
+]} />
+
+</Section>
+
+<Section id="decisions">
+
+<Decisions ids={['es-shard-prevention']} />
+
+</Section>
+
+<Section id="failure">
+
+<FailGrid items={[
+  { when: 'Shards creep back', then: 'The deletion policy and the fix at the source stop it together. Cleanup alone would not have.' },
+  { when: 'Heap and cluster state run high', then: 'Fewer shards means lower heap and cluster-state overhead.' },
+]} />
+
+</Section>
+
+<Section id="outcomes">
+
+<Statement html="Query Analyser <b>~250 ms → ~50 ms</b> on every search, and the persona cluster down from <b>~52.6K to ~1.4K shards</b>." />
+
+</Section>
+
+<Section id="lessons">
+
+- **Put a retention policy in place on day one.** A daily index with no deletion policy is a slow leak. Three years of it turned ~11 GB of data into ~52.6K shards.
+
+</Section>

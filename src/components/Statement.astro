@@ -1,0 +1,5 @@
+---
+// One-sentence result in large display type. Wrap the key phrases in <b>…</b> via `html`.
+interface Props { html: string }
+---
+<p class="not-prose display max-w-3xl text-[1.75rem] leading-[1.2] text-ink sm:text-[2.25rem] [&_b]:font-medium [&_b]:text-accent" set:html={Astro.props.html} />

@@ -1,0 +1,111 @@
+---
+title: An LLM tool executor at 20M peak requests
+claim: "Turn one question into <em><span class='whitespace-nowrap'>3–4</span> parallel tool calls</em>, and answer inside 300 ms."
+summary: Conversational search on Airtel Xstream Play. I own the backend end to end, including Niffler, the LLM tool executor I designed for 20M requests at peak, with a trending fallback when a critical downstream times out.
+lede: AI Search is the conversational search on Airtel Xstream Play, live since August 2026. I own its backend end to end, including Niffler, the LLM tool executor that fans each query out to the right services and still answers when one of them doesn't.
+sheet: A-01
+order: 1
+period: '2026'
+product: Airtel Xstream Play
+theme: LLM systems and resilience
+tags: [Java 21, Quarkus, Virtual threads, Kafka, Circuit breakers]
+stat: { value: '+25%', label: 'engagement on complex queries' }
+results:
+  - { value: '20M', label: 'requests at peak', scope: 'Design target for the tool executor' }
+  - { value: '< 300 ms', label: 'per request', scope: 'Including 3–4 parallel downstream calls' }
+  - { value: '+25%', label: 'engagement on complex queries', scope: 'Conversational search' }
+  - { value: 'Aug 2026', label: 'live in production', scope: 'Airtel Xstream Play' }
+decisions: [trending-fallback, downstream-isolation, quarkus-virtual-threads, ai-search-over-revamp]
+---
+import Section from '../../components/Section.astro';
+import Diagram from '../../components/Diagram.astro';
+import Walk from '../../components/Walk.astro';
+import Spec from '../../components/Spec.astro';
+import Decisions from '../../components/Decisions.astro';
+import FailGrid from '../../components/FailGrid.astro';
+import Statement from '../../components/Statement.astro';
+import { aiSearch } from '../diagrams/ai-search';
+
+<Section id="context">
+
+AI Search is the conversational search surface on Airtel Xstream Play. One query can need search and recommendations, sports, Live TV or watch history, and each of those is served by a different backend.
+
+An intent model classifies the query. The backend then calls the right tools in parallel and returns one response. It has been live since August 2026.
+
+</Section>
+
+<Section id="constraints">
+
+- **Scale:** built for 20M requests at peak.
+- **Latency:** under 300 ms for the whole request, including 3–4 parallel downstream calls, enrichment, pagination and filtering.
+- **Failure:** any of those downstreams can be slow or down, and the user still needs a useful answer.
+- **Moving target:** requirements changed mid-sprint while the product took shape.
+
+</Section>
+
+<Section id="role">
+
+<Spec items={[
+  { label: 'Role', value: 'End-to-end owner of the AI Search backend; designer and owner of Niffler' },
+  { label: 'Worked with', value: 'ML, Client, Data and Content/Catalog teams' },
+  { label: 'Serves', value: 'Airtel Xstream Play' },
+  { label: 'Stack', value: 'Java 21 · Quarkus · virtual threads · Kafka' },
+]} />
+
+- Owned intent handling for search/reco, sports, Live TV and watch history; integration with the ML gateway; page-ID handling; and message-ID generation with a Kafka sink.
+- Designed the architecture of **Niffler**, the LLM tool executor, and own it.
+- Defined the API contracts for AI Search and the tool-executor APIs with the other teams, and ran the solution reviews.
+
+</Section>
+
+<Section id="architecture" aside="Numbered steps match the drawing">
+
+<Diagram
+  data={aiSearch}
+  caption="AI Search request path"
+  alt="The Xstream Play app calls the AI Search API (step 1). The API sends the query to the ML gateway for intent classification (step 2), which hands off to Niffler, the LLM tool executor (step 3). Niffler calls 3 to 4 tools in parallel: search and recommendations, sports, Live TV and watch history (step 4), each behind its own concurrency limit and circuit breaker. Niffler reads and writes a cache (step 5). If a critical downstream times out, Niffler falls back to trending content (step 6, failure path). The AI Search API writes message IDs to Kafka (step 7)."
+/>
+
+<Walk steps={[
+  { text: 'The app sends the query to the <b>AI Search API</b>, which handles page IDs and generates a message ID.' },
+  { text: 'The <b>ML gateway</b> classifies the intent: search/reco, sports, Live TV or watch history.' },
+  { text: '<b>Niffler</b> picks the tools for that intent and calls them at the same time.' },
+  { text: 'Each <b>tool</b> sits behind its own concurrency limit, circuit breaker and retries. Niffler merges, enriches, paginates and filters the results in the same request.' },
+  { text: 'Repeated lookups are served from <b>cache</b> instead of calling the downstream again.' },
+  { text: 'If a critical downstream times out, the response falls back to <b>trending content</b>.', fail: true },
+  { text: 'Message IDs are written to a <b>Kafka</b> sink.' },
+]} />
+
+</Section>
+
+<Section id="decisions">
+
+<Decisions ids={['trending-fallback', 'downstream-isolation', 'quarkus-virtual-threads', 'ai-search-over-revamp']} />
+
+</Section>
+
+<Section id="failure">
+
+<FailGrid items={[
+  { when: 'A downstream is slow', then: 'Its concurrency limit caps how much capacity it can hold, and its circuit breaker opens if it keeps failing. The other tools are unaffected.' },
+  { when: 'A call fails once', then: 'It is retried.' },
+  { when: 'A critical downstream times out', then: 'The response falls back to trending content, so the user still sees results.' },
+]} />
+
+Relevance problems were a different kind of failure. Sports ranking, missing partner content and trailers leaking into results were all found in production, not before.
+
+</Section>
+
+<Section id="outcomes">
+
+<Statement html="Live since <b>August 2026</b>, with <b>25% more engagement</b> on complex queries, on an executor built for <b>20M requests at peak</b> inside 300 ms." />
+
+</Section>
+
+<Section id="lessons">
+
+- **Catch relevance issues before production.** We fixed sports ranking, missing partner content and trailer leakage after launch. A relevance regression suite is planned for H2 so they are caught before release.
+- **Get sign-off earlier.** Requirements changed mid-sprint. I now push for solutioning and sign-off with Product before the sprint starts.
+- **Be explicit about the cost.** Shipping AI Search meant pushing pinning, sports and query-to-collection work from the search revamp into H2.
+
+</Section>

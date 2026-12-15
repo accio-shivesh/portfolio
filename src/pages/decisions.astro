@@ -1,0 +1,41 @@
+---
+import { u } from '../lib/url';
+import Base from '../layouts/Base.astro';
+import Adr from '../components/Adr.astro';
+import PageHead from '../components/PageHead.astro';
+import { getCollection, getEntry } from 'astro:content';
+const all = (await getCollection('decisions', (e) => !e.data.draft)).sort((a, b) => a.data.number - b.data.number);
+const rows = await Promise.all(all.map(async (e) => ({ e, cs: e.data.caseStudy ? await getEntry(e.data.caseStudy) : undefined })));
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+<Base title="Architecture decisions" description="Index of architecture decisions across Shivesh Gupta's case studies: what was decided, what was rejected, and why.">
+  <section class="wrap py-14">
+    <PageHead label="Decision log" title="Decisions, with the <em>alternatives</em> left in." lede="Lightweight ADRs: the situation, the call I made, the options on the table, the reason, and the consequence. Records still missing a reason stay off this page until I can state it." />
+
+    <div class="rule-top mt-10 overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="border-b border-line">
+          <tr><th scope="col" class="label py-3 pr-4 font-normal">#</th><th scope="col" class="label py-3 pr-4 font-normal">Decision</th><th scope="col" class="label py-3 font-normal">Area</th></tr>
+        </thead>
+        <tbody>
+          {rows.map(({ e }) => (
+            <tr class="border-b border-line">
+              <td class="py-3 pr-4 font-mono text-xs text-accent">ADR-{pad(e.data.number)}</td>
+              <td class="py-3 pr-4"><a class="hover:text-accent" href={`#${e.id}`}>{e.data.title}</a></td>
+              <td class="py-3 text-muted">{e.data.area}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mt-14 max-w-5xl">
+      {rows.map(({ e, cs }) => (
+        <div class="scroll-mt-24">
+          <Adr entry={e} showContext level={2} />
+          {cs && <p class="-mt-3 mb-6 font-mono text-xs text-muted">See sheet {cs.data.sheet}: <a class="text-accent hover:underline" href={u(`/case-studies/${cs.id}/`)}>{cs.data.title}</a></p>}
+        </div>
+      ))}
+    </div>
+  </section>
+</Base>

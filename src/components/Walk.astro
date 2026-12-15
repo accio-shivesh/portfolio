@@ -1,0 +1,42 @@
+---
+// Numbered walkthrough of a diagram. Hovering or focusing a step highlights the node with the
+// same `step` number in the diagram above; everything still reads fine without JavaScript.
+interface Props {
+  steps: { text: string; fail?: boolean }[];
+  title?: string;
+}
+const { steps, title = 'Request flow' } = Astro.props;
+---
+<div class="not-prose mt-8">
+  <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+    <p class="label">{title}</p>
+    {steps.some((s) => s.fail) && <p class="label !text-warn">Coral steps: failure path only</p>}
+  </div>
+  <ol class="walk grid gap-x-6 sm:grid-cols-2">
+    {steps.map((s, i) => (
+      <li data-step={i + 1} tabindex="0" class:list={['flex gap-4 border-b border-line px-2 py-3 outline-none', s.fail && 'fail']}>
+        <span class:list={['mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full font-mono text-xs font-semibold text-paper', s.fail ? 'bg-warn' : 'bg-accent']}>{i + 1}</span>
+        <span class="text-[0.95rem] text-ink-2" set:html={s.text} />
+      </li>
+    ))}
+  </ol>
+</div>
+<script>
+  function setHot(step: string | null) {
+    document.querySelectorAll<SVGElement>('.dg').forEach((svg) => {
+      svg.classList.toggle('is-focus', !!step);
+      svg.querySelectorAll<SVGGElement>('.node').forEach((n) => n.classList.toggle('is-hot', !!step && n.dataset.step === step));
+    });
+    document.querySelectorAll<HTMLElement>('.walk li').forEach((li) => li.classList.toggle('is-hot', !!step && li.dataset.step === step));
+  }
+  document.querySelectorAll<HTMLElement>('.walk li').forEach((li) => {
+    li.addEventListener('mouseenter', () => setHot(li.dataset.step ?? null));
+    li.addEventListener('focus', () => setHot(li.dataset.step ?? null));
+    li.addEventListener('mouseleave', () => setHot(null));
+    li.addEventListener('blur', () => setHot(null));
+  });
+  document.querySelectorAll<SVGGElement>('.dg .node[data-step]').forEach((n) => {
+    n.addEventListener('mouseenter', () => setHot(n.dataset.step ?? null));
+    n.addEventListener('mouseleave', () => setHot(null));
+  });
+</script>

@@ -1,0 +1,204 @@
+---
+// Build-time architecture diagrams as plain inline SVG: no client JS, themeable through
+// CSS variables (light/dark), crisp at any size. Each diagram is drawn twice from the same
+// data: a wide layout for desktop and a tall layout for phones.
+//
+// Node kinds: service (default), core (filled), store (data/queue), ext (outside my scope, dotted),
+// fail (only on the failure path, ember). Edges with `fail: true` are dashed ember.
+// `step` puts a numbered badge on a node; a <Walk> list with the same numbers highlights it.
+
+type XY = [number, number];
+type Kind = 'service' | 'core' | 'store' | 'ext' | 'fail';
+type Bend = 'hv' | 'vh';
+type PerLayout<T> = { wide?: T; tall?: T };
+
+export interface DiagramNode {
+  id: string;
+  label: string; // use \n for a second line
+  sub?: string;
+  kind?: Kind;
+  step?: number;
+  stepFail?: boolean; // ember badge on a node that is otherwise normal
+  wide?: XY; // omit to leave the node out of that layout
+  tall?: XY;
+  size?: PerLayout<XY>;
+}
+export interface DiagramEdge {
+  from: string;
+  to: string;
+  fail?: boolean;
+  label?: string;
+  bend?: Bend | PerLayout<Bend>;
+  labelAt?: PerLayout<XY>;
+  labelIn?: 'wide' | 'tall'; // show the label in one layout only
+  only?: 'wide' | 'tall'; // draw the edge in one layout only
+}
+export interface DiagramData {
+  wide: { w: number; h: number };
+  tall: { w: number; h: number };
+  nodes: DiagramNode[];
+  edges: DiagramEdge[];
+  zones?: { label: string; wide?: [number, number, number, number]; tall?: [number, number, number, number] }[];
+  notes?: { text: string; fail?: boolean; wide?: XY; tall?: XY }[];
+}
+
+interface Props {
+  data: DiagramData;
+  alt: string;
+  caption?: string;
+  note?: string;
+  compact?: boolean; // home-page snapshot: no header row, one-line caption instead of a legend
+}
+const { data, alt, caption, note = 'Simplified · not to scale', compact = false } = Astro.props;
+
+const DEFAULT: Record<'wide' | 'tall', XY> = { wide: [140, 56], tall: [150, 52] };
+const uid = `dg${Math.random().toString(36).slice(2, 8)}`;
+
+type Rect = { x: number; y: number; w: number; h: number; cx: number; cy: number };
+
+function layout(mode: 'wide' | 'tall') {
+  const rects = new Map<string, Rect>();
+  for (const n of data.nodes) {
+    if (!n[mode]) continue;
+    const [x, y] = n[mode]!;
+    const [w, h] = n.size?.[mode] ?? DEFAULT[mode];
+    rects.set(n.id, { x, y, w, h, cx: x + w / 2, cy: y + h / 2 });
+  }
+
+  const known = new Set(data.nodes.map((n) => n.id));
+  const edges = data.edges.flatMap((e) => {
+    if (!known.has(e.from) || !known.has(e.to)) throw new Error(`Diagram edge ${e.from} → ${e.to}: unknown node`);
+    const a = rects.get(e.from);
+    const b = rects.get(e.to);
+    if (!a || !b || (e.only && e.only !== mode)) return [];
+    const bend: Bend = typeof e.bend === 'string' ? e.bend : (e.bend?.[mode] ?? 'hv');
+    let pts: XY[];
+    const yOverlap = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    const xOverlap = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+    if (yOverlap > 12) {
+      const y = (Math.max(a.y, b.y) + Math.min(a.y + a.h, b.y + b.h)) / 2;
+      const right = b.cx > a.cx;
+      pts = [[right ? a.x + a.w : a.x, y], [right ? b.x : b.x + b.w, y]];
+    } else if (xOverlap > 12) {
+      const x = (Math.max(a.x, b.x) + Math.min(a.x + a.w, b.x + b.w)) / 2;
+      const down = b.cy > a.cy;
+      pts = [[x, down ? a.y + a.h : a.y], [x, down ? b.y : b.y + b.h]];
+    } else if (bend === 'hv') {
+      const right = b.cx > a.cx;
+      const down = b.cy > a.cy;
+      pts = [[right ? a.x + a.w : a.x, a.cy], [b.cx, a.cy], [b.cx, down ? b.y : b.y + b.h]];
+    } else {
+      const right = b.cx > a.cx;
+      const down = b.cy > a.cy;
+      pts = [[a.cx, down ? a.y + a.h : a.y], [a.cx, b.cy], [right ? b.x : b.x + b.w, b.cy]];
+    }
+    // Pull the end back so the arrowhead tip sits on the box edge.
+    const [px, py] = pts[pts.length - 2];
+    const [qx, qy] = pts[pts.length - 1];
+    const len = Math.hypot(qx - px, qy - py) || 1;
+    pts[pts.length - 1] = [qx - ((qx - px) / len) * 2, qy - ((qy - py) / len) * 2];
+
+    // Label: explicit position, or beside the middle of the longest segment.
+    let lx = 0, ly = 0, anchor = 'middle';
+    const at = e.labelAt?.[mode];
+    if (at) {
+      [lx, ly] = at;
+      anchor = 'start';
+    } else {
+      let best = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x1, y1] = pts[i];
+        const [x2, y2] = pts[i + 1];
+        const l = Math.hypot(x2 - x1, y2 - y1);
+        if (l > best) {
+          best = l;
+          if (y1 === y2) { lx = (x1 + x2) / 2; ly = y1 - 7; anchor = 'middle'; }
+          else { lx = x1 + 7; ly = (y1 + y2) / 2 + 4; anchor = 'start'; }
+        }
+      }
+    }
+    const showLabel = !!e.label && (!e.labelIn || e.labelIn === mode);
+    return [{ e, showLabel, d: 'M' + pts.map((p) => p.join(' ')).join('L'), lx, ly, anchor }];
+  });
+  return { rects, edges };
+}
+
+const modes = (['wide', 'tall'] as const).map((mode) => ({ mode, ...layout(mode), size: data[mode] }));
+const kindsUsed = new Set(data.nodes.map((n) => n.kind ?? 'service'));
+const hasFail = data.edges.some((e) => e.fail) || kindsUsed.has('fail');
+---
+<figure class:list={[!compact && 'my-8']}>
+  {!compact && <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+    <p class="font-mono text-xs text-accent">FIG. · {caption?.toUpperCase()}</p>
+    <p class="label">{note}</p>
+  </div>}
+  {modes.map(({ mode, rects, edges, size }) => (
+    <div class:list={['frame bg-paper p-3', mode === 'wide' ? 'dg-wide hidden md:block' : 'dg-tall md:hidden']} data-plot>
+      <svg class="dg h-auto w-full" viewBox={`-14 -14 ${size.w + 28} ${size.h + 28}`} role="img" aria-label={alt} style={`--w:${size.w + 28}px`}>
+        <defs>
+          <pattern id={`${uid}-${mode}-g`} width="20" height="20" patternUnits="userSpaceOnUse">
+            <path class="dg-grid" d="M20 0H0V20" fill="none" stroke-width="1" />
+          </pattern>
+          <marker id={`${uid}-${mode}-a`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path class="head" d="M0 0L10 5L0 10z" />
+          </marker>
+          <marker id={`${uid}-${mode}-f`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path class="head-fail" d="M0 0L10 5L0 10z" />
+          </marker>
+        </defs>
+        <rect x="-14" y="-14" width={size.w + 28} height={size.h + 28} fill={`url(#${uid}-${mode}-g)`} />
+
+        {data.zones?.filter((z) => z[mode]).map((z) => {
+          const [x, y, w, h] = z[mode]!;
+          return (
+            <g class="plot-el">
+              <rect class="zone" x={x} y={y} width={w} height={h} />
+              <text class="zone-label" x={x + 8} y={y + 15}>{z.label.toUpperCase()}</text>
+            </g>
+          );
+        })}
+
+        {edges.map(({ e, showLabel, d, lx, ly, anchor }) => (
+          <g class="plot-el">
+            <path class:list={['e', e.fail && 'e-fail']} pathLength={e.fail ? undefined : 1} d={d} marker-end={`url(#${uid}-${mode}-${e.fail ? 'f' : 'a'})`} />
+            {showLabel && <text class:list={['e-label', e.fail && 'fail']} x={lx} y={ly} text-anchor={anchor}>{e.label}</text>}
+          </g>
+        ))}
+
+        {data.nodes.filter((n) => rects.has(n.id)).map((n) => {
+          const r = rects.get(n.id)!;
+          const lines = n.label.split('\n');
+          const total = lines.length + (n.sub ? 1 : 0);
+          const top = r.cy - ((total - 1) * 15) / 2 + 5;
+          return (
+            <g class:list={['node plot-el', `k-${n.kind ?? 'service'}`]} data-step={n.step}>
+              <rect class="n-box" x={r.x} y={r.y} width={r.w} height={r.h} />
+              {lines.map((l, i) => <text class="n-label" x={r.cx} y={top + i * 15} text-anchor="middle">{l}</text>)}
+              {n.sub && <text class="n-sub" x={r.cx} y={top + lines.length * 15} text-anchor="middle">{n.sub}</text>}
+              {n.step && (
+                <g class:list={['step', (n.kind === 'fail' || n.stepFail) && 'fail']}>
+                  <circle cx={r.x} cy={r.y} r="9.5" />
+                  <text x={r.x} y={r.y + 4} text-anchor="middle">{n.step}</text>
+                </g>
+              )}
+            </g>
+          );
+        })}
+
+        {data.notes?.filter((t) => t[mode]).map((t) => (
+          <text class:list={['note plot-el', t.fail && 'fail']} x={t[mode]![0]} y={t[mode]![1]}>{t.text}</text>
+        ))}
+        <line class="plot-head" x1="-14" y1="-14" x2="-14" y2={size.h + 14} />
+      </svg>
+    </div>
+  ))}
+  {compact ? <figcaption class="mt-2 font-mono text-xs text-muted">{caption}</figcaption> :
+  <figcaption class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 font-mono text-xs text-muted" aria-label="Legend">
+    <span class="inline-flex items-center gap-2"><span class="inline-block h-3 w-5 border border-ink"></span>Service</span>
+    {kindsUsed.has('core') && <span class="inline-flex items-center gap-2"><span class="inline-block h-3 w-5 border-2 border-accent bg-accent-tint"></span>What I designed or led</span>}
+    {kindsUsed.has('store') && <span class="inline-flex items-center gap-2"><span class="inline-block h-3 w-5 border border-ink bg-surface-2"></span>Data, queue or cache</span>}
+    {kindsUsed.has('ext') && <span class="inline-flex items-center gap-2"><span class="inline-block h-3 w-5 border border-dotted border-ink"></span>Owned by another team</span>}
+    <span class="inline-flex items-center gap-2"><span class="inline-block h-px w-6 bg-ink"></span>Normal path</span>
+    {hasFail && <span class="inline-flex items-center gap-2 text-warn"><span class="inline-block w-6 border-t-2 border-dashed border-warn"></span>Failure or fallback path</span>}
+  </figcaption>}
+</figure>

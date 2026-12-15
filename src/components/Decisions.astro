@@ -1,0 +1,12 @@
+---
+// Renders mini-ADRs from the `decisions` collection, so case studies and the /decisions
+// index share one source. Draft ADRs are skipped.
+import { getEntry, type CollectionEntry } from 'astro:content';
+import Adr from './Adr.astro';
+interface Props { ids: string[] }
+const entries = (await Promise.all(Astro.props.ids.map((id) => getEntry('decisions', id))))
+  .filter((e): e is CollectionEntry<'decisions'> => !!e && !e.data.draft);
+---
+<div class="not-prose border-t border-line">
+  {entries.map((e) => <Adr entry={e} />)}
+</div>

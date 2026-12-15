@@ -1,0 +1,13 @@
+---
+// "If X, then Y" cards for failure modes. Ember is reserved for these.
+interface Props { items: { when: string; then: string }[] }
+---
+<div class="not-prose grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {Astro.props.items.map((i) => (
+    <div class="border border-dashed border-warn p-5">
+      <p class="font-mono text-xs tracking-[0.12em] text-warn">FAILURE MODE</p>
+      <h3 class="display mt-2 text-lg leading-snug text-ink">{i.when}</h3>
+      <p class="mt-2 text-[0.95rem] text-ink-2">{i.then}</p>
+    </div>
+  ))}
+</div>

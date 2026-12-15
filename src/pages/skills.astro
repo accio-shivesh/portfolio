@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { skills } from '../content/skills';
+---
+<Base title="Stack" description="Distributed systems, platform and cloud, streaming, AI-first engineering, data stores and search.">
+  <section class="wrap py-14">
+    <PageHead label="Stack" title="Materials <em>list</em>." lede="Grouped by domain. No ratings or percentages: the drawings show where each one carried weight." />
+    <dl class="rule-top mt-10">
+      {skills.map((g) => (
+        <div class="grid gap-3 border-b border-line py-5 md:grid-cols-[14rem_1fr]">
+          <dt class="font-mono text-sm text-accent">{g.group}</dt>
+          <dd class="flex flex-wrap gap-2">{g.items.map((i) => <span class="chip">{i}</span>)}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+</Base>

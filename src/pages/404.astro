@@ -1,0 +1,16 @@
+---
+import { u } from '../lib/url';
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+---
+<Base title="Page not found">
+  <section class="wrap py-20">
+    <PageHead label="404 · sheet not found" title="No drawing at <em>this address</em>." lede="The page may have moved, or the link is wrong.">
+      <ul class="mt-8 flex flex-wrap gap-5">
+        <li><a class="link" href={u("/")}>Home</a></li>
+        <li><a class="link" href={u("/#systems")}>Systems drawings</a></li>
+        <li><a class="link" href={u("/#contact")}>Contact</a></li>
+      </ul>
+    </PageHead>
+  </section>
+</Base>

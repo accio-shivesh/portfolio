@@ -1,0 +1,33 @@
+---
+import type { CollectionEntry } from 'astro:content';
+interface Props {
+  entry: CollectionEntry<'decisions'>;
+  showContext?: boolean;
+  level?: 2 | 3;
+}
+const { entry, showContext = false, level = 3 } = Astro.props;
+const H = level === 2 ? 'h2' : 'h3';
+const d = entry.data;
+const num = `Decision ${String(d.number).padStart(2, '0')}`;
+---
+<article id={entry.id} class="grid gap-x-8 gap-y-3 border-b border-line py-6 md:grid-cols-[minmax(0,15rem)_1fr]">
+  <div>
+    <p class="font-mono text-xs text-accent">{num.replace("Decision", "ADR")}{d.status !== 'accepted' && <span class="ml-2 text-warn">· {d.status}</span>}</p>
+    <H class="display mt-1 text-xl leading-snug text-ink">{d.title}</H>
+    {showContext && <p class="label mt-2">{d.area}</p>}
+  </div>
+  <dl class="space-y-3 text-[0.95rem] leading-relaxed text-ink-2">
+    {showContext && <div><dt class="label">Context</dt><dd class="mt-0.5">{d.context}</dd></div>}
+    <div><dt class="label">Decision</dt><dd class="mt-0.5 text-ink">{d.decision}</dd></div>
+    {d.options && (
+      <div>
+        <dt class="label">Options considered</dt>
+        <dd class="mt-1"><ul class="space-y-0.5">{d.options.map((o) => <li class="before:mr-2 before:text-muted before:content-['—']">{o}</li>)}</ul></dd>
+      </div>
+    )}
+    {d.why && <div><dt class="label">Why</dt><dd class="mt-0.5">{d.why}</dd></div>}
+    {d.consequences && (
+      <div class="border-l-2 border-accent pl-4"><dt class="label">Consequence</dt><dd class="mt-0.5">{d.consequences}</dd></div>
+    )}
+  </dl>
+</article>

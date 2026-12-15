@@ -1,0 +1,15 @@
+---
+import Icon from './Icon.astro';
+import { site } from '../content/site';
+const year = new Date().getFullYear();
+---
+<footer class="border-t border-line-strong">
+  <div class="wrap grid gap-4 py-6 font-mono text-xs text-muted sm:grid-cols-[1fr_auto] sm:items-center">
+    <ul class="flex flex-wrap gap-x-5 gap-y-1">
+      <li><a class="inline-flex items-center gap-1.5 hover:text-accent" href={`mailto:${site.email}`}><Icon name="mail" class="h-3.5 w-3.5" />{site.email}</a></li>
+      <li><a class="inline-flex items-center gap-1.5 hover:text-accent" href={site.linkedin} rel="me noopener"><Icon name="linkedin" class="h-3.5 w-3.5" />LinkedIn</a></li>
+      <li><a class="inline-flex items-center gap-1.5 hover:text-accent" href={site.github} rel="me noopener"><Icon name="github" class="h-3.5 w-3.5" />GitHub</a></li>
+    </ul>
+    <p>DRAWN BY {site.name.toUpperCase()} · REV {year}.12 · GURUGRAM</p>
+  </div>
+</footer>

@@ -1,0 +1,109 @@
+---
+title: Personalisation through experiments
+claim: Ship personalisation <em>only when the experiment says so</em>.
+summary: Hybrid banners, click-based popularity and subscription-aware reranking on Airtel Xstream Play, with banners and popularity proven in A/B tests before they scaled. Click→Active up 4.9%; subscriber viewing time per session up ~19%.
+lede: In 2025 I led the Discovery team on Airtel Xstream Play for five months. We changed how banners, popularity and ranking work, and scaled banner and popularity changes only after they won their A/B tests.
+sheet: A-05
+order: 5
+period: '2025'
+product: Airtel Xstream Play
+theme: Experimentation and ranking
+tags: [A/B testing, Association rules, ML ranking, Real-time segmentation]
+stat: { value: '+4.9%', label: 'Click→Active, hybrid banners' }
+results:
+  - { value: '+4.9%', label: 'Click→Active', scope: 'Hybrid banners, Variant 3' }
+  - { value: '+5.1 pp', label: 'engaged→power-user, paid users', scope: 'Hybrid banners, Variant 3' }
+  - { value: '~19%', label: 'more viewing time per session', scope: 'Subscribers, Popular in Same Genre' }
+  - { value: '~27%', label: 'better power-user conversion', scope: 'More like this' }
+---
+import Section from '../../components/Section.astro';
+import Diagram from '../../components/Diagram.astro';
+import Walk from '../../components/Walk.astro';
+import Spec from '../../components/Spec.astro';
+import Statement from '../../components/Statement.astro';
+import { personalisation } from '../diagrams/personalisation';
+
+<Section id="context">
+
+Discovery decides what a user sees before they search: banners, rails, and the order of content within them. In 2025 three pieces of it changed:
+
+- **Hybrid banners:** banners chosen by a sequence of association rules (Apriori) and an ML model (NeuralFlix), with quality filters, feeding seven new collections.
+- **Popularity:** moved from stream time to clicks, correlated by genre and tag.
+- **Subscription-aware reranking:** different content for free (AVOD) and paid (SVOD) users, using real-time user segmentation.
+
+</Section>
+
+<Section id="constraints">
+
+- **Prove it first:** banner and popularity changes went through A/B tests before scaling.
+- **Different users, different goals:** free and paid users needed different content.
+- **Content quality:** filtering used IMDb and TMDB ratings, plus a rule for which date to trust (release vs onboarding).
+
+</Section>
+
+<Section id="role">
+
+<Spec items={[
+  { label: 'Role', value: 'Led the Discovery team (Mar–Aug 2025)' },
+  { label: 'Also led', value: 'Music & Catalog pods (full ownership)' },
+  { label: 'Serves', value: 'Airtel Xstream Play' },
+  { label: 'Methods', value: 'A/B tests · association rules · ML model · real-time segmentation' },
+]} />
+
+- Led the team through hybrid banners, the popularity migration, subscription-aware reranking and content quality filtering.
+- Also led Explore Channels ranking (subscription state, sports affinity, click persona) and sports personalisation in three phases: real-time trending, team and sport affinity, and geography.
+
+</Section>
+
+<Section id="architecture" aside="Numbered steps match the drawing">
+
+<Diagram
+  data={personalisation}
+  caption="Banner and reranking pipelines"
+  alt="Hybrid banners: user activity feeds association rules (Apriori, step 1) and the NeuralFlix ML model (step 2). Their output passes quality filters based on IMDb and TMDB ratings (step 3), producing seven new collections, which go into a three-variant A/B test with skip logic (step 4). Subscription-aware reranking: a real-time user segment (step 5) decides whether a user sees content reranked for free or paid users (step 6)."
+/>
+
+<Walk title="How it fits together" steps={[
+  { text: '<b>Association rules</b> (Apriori) find titles that tend to follow one another.' },
+  { text: 'The <b>NeuralFlix</b> ML model is combined with the rules.' },
+  { text: '<b>Quality filters</b> use IMDb and TMDB ratings.' },
+  { text: 'Results feed seven new collections, tested in a <b>3-variant A/B test</b> with skip logic across 5 sessions, 14 days and 30 days.' },
+  { text: 'A <b>real-time segment</b> marks each user as free or paid.' },
+  { text: 'Content is <b>reranked</b> differently for free and paid users.' },
+]} />
+
+</Section>
+
+<Section id="decisions">
+
+- **Scale only the winner.** Hybrid banners ran as a 3-variant test, and only Variant 3 was scaled platform-wide.
+- **Popularity from clicks, not stream time,** correlated by genre and tag. Variant 3 of "Popular in Same Genre" was scaled.
+- **Filter on quality,** using IMDb and TMDB ratings, and pick the right date source (release vs onboarding).
+
+</Section>
+
+<Section id="failure">
+
+Banner and popularity changes shipped behind A/B tests, so a losing variant never reached every user.
+
+</Section>
+
+<Section id="outcomes">
+
+<Statement html="Hybrid banners lifted <b>Click→Active by 4.9%</b>, and subscribers watched <b>~19% longer per session</b> with click-based popularity." />
+
+| Experiment | Result |
+|---|---|
+| Hybrid banners, Variant 3 | CTR ~+2%; Click→Active +4.9%; paid users +5.1 pp engaged→power-user; free users +3.1% CTR and +8.9% Click→Active |
+| Popular in Same Genre, Variant 3 | CTR +0.3 pp; impression→power-user 0.43% vs 0.38% (~13%); subscriber viewing time per session 17.7 vs 14.9 (~19%) |
+| More like this | ~27% better power-user conversion |
+
+Hybrid banners and click-based popularity were both scaled platform-wide.
+
+</Section>
+
+<Section id="lessons">
+
+- **Write the design down.** Complex systems lacked ADRs and design docs.
+
+</Section>

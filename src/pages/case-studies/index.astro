@@ -1,0 +1,13 @@
+---
+import Base from '../../layouts/Base.astro';
+import Roster from '../../components/Roster.astro';
+import PageHead from '../../components/PageHead.astro';
+import { getCollection } from 'astro:content';
+const studies = (await getCollection('caseStudies', (e) => !e.data.draft)).sort((a, b) => a.data.order - b.data.order);
+---
+<Base title="Case studies" description="Case studies on an LLM tool executor, a cloud migration, stateful streaming, hot-path latency and personalisation at Airtel Digital, and data platforms before that.">
+  <section class="wrap py-14">
+    <PageHead label="Systems drawings" title="Six <em>sheets</em>, one template." lede="Every sheet has the same eight parts: context, constraints, my scope, the architecture, decisions, failure modes, outcomes, and what I would change." />
+    <div class="mt-10"><Roster studies={studies} /></div>
+  </section>
+</Base>
